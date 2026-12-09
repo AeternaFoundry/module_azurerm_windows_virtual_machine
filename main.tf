@@ -161,6 +161,16 @@ resource "azurerm_windows_virtual_machine" "windows_virtual_machines" {
     }
   }
 
+  dynamic "timeouts" {
+    for_each = each.value.timeouts != null ? [each.value.timeouts] : []
+    content {
+      create = timeouts.value.create
+      delete = timeouts.value.delete
+      read   = timeouts.value.read
+      update = timeouts.value.update
+    }
+  }
+
   dynamic "winrm_listener" {
     for_each = each.value.winrm_listener != null ? each.value.winrm_listener : []
     content {

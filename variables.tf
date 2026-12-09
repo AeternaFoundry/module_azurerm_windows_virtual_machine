@@ -21,8 +21,8 @@ Required:
         - write_accelerator_enabled (optional)
 Optional:
     - admin_password
-    - admin_password_key_vault_id (alternative to admin_password - read from Key Vault instead)
-    - admin_password_key_vault_secret_name (alternative to admin_password - read from Key Vault instead)
+    - admin_password_key_vault_id (with admin_password_key_vault_secret_name, reads admin_password from Key Vault instead)
+    - admin_password_key_vault_secret_name (with admin_password_key_vault_id, reads admin_password from Key Vault instead)
     - admin_username
     - allow_extension_operations
     - automatic_updates_enabled
@@ -31,8 +31,8 @@ Optional:
     - capacity_reservation_group_id
     - computer_name
     - custom_data
-    - custom_data_key_vault_id (alternative to custom_data - read from Key Vault instead)
-    - custom_data_key_vault_secret_name (alternative to custom_data - read from Key Vault instead)
+    - custom_data_key_vault_id (with custom_data_key_vault_secret_name, reads custom_data from Key Vault instead)
+    - custom_data_key_vault_secret_name (with custom_data_key_vault_id, reads custom_data from Key Vault instead)
     - dedicated_host_group_id
     - dedicated_host_id
     - disk_controller_type
@@ -96,6 +96,11 @@ Optional:
     - termination_notification (block):
         - enabled (required)
         - timeout (optional)
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
+        - update (optional)
     - winrm_listener (block):
         - certificate_url (optional)
         - protocol (required)
@@ -207,6 +212,12 @@ EOT
     termination_notification = optional(object({
       enabled = bool
       timeout = optional(string)
+    }))
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+      update = optional(string)
     }))
     winrm_listener = optional(list(object({
       certificate_url = optional(string)
