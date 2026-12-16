@@ -16,24 +16,6 @@ resource "azurerm_windows_virtual_machine" "windows_virtual_machines" {
   network_interface_ids                                  = each.value.network_interface_ids
   resource_group_name                                    = each.value.resource_group_name
   size                                                   = each.value.size
-  os_managed_disk_id                                     = each.value.os_managed_disk_id
-  patch_assessment_mode                                  = each.value.patch_assessment_mode
-  patch_mode                                             = each.value.patch_mode
-  platform_fault_domain                                  = each.value.platform_fault_domain
-  priority                                               = each.value.priority
-  provision_vm_agent                                     = each.value.provision_vm_agent
-  proximity_placement_group_id                           = each.value.proximity_placement_group_id
-  secure_boot_enabled                                    = each.value.secure_boot_enabled
-  max_bid_price                                          = each.value.max_bid_price
-  source_image_id                                        = each.value.source_image_id
-  tags                                                   = each.value.tags
-  timezone                                               = each.value.timezone
-  user_data                                              = each.value.user_data
-  virtual_machine_scale_set_id                           = each.value.virtual_machine_scale_set_id
-  reboot_setting                                         = each.value.reboot_setting
-  license_type                                           = each.value.license_type
-  eviction_policy                                        = each.value.eviction_policy
-  extensions_time_budget                                 = each.value.extensions_time_budget
   admin_password                                         = each.value.admin_password != null ? each.value.admin_password : try(data.azurerm_key_vault_secret.admin_password[each.key].value, null)
   admin_username                                         = each.value.admin_username
   allow_extension_operations                             = each.value.allow_extension_operations
@@ -48,8 +30,26 @@ resource "azurerm_windows_virtual_machine" "windows_virtual_machines" {
   disk_controller_type                                   = each.value.disk_controller_type
   edge_zone                                              = each.value.edge_zone
   encryption_at_host_enabled                             = each.value.encryption_at_host_enabled
-  vtpm_enabled                                           = each.value.vtpm_enabled
+  eviction_policy                                        = each.value.eviction_policy
+  extensions_time_budget                                 = each.value.extensions_time_budget
   hotpatching_enabled                                    = each.value.hotpatching_enabled
+  license_type                                           = each.value.license_type
+  max_bid_price                                          = each.value.max_bid_price
+  os_managed_disk_id                                     = each.value.os_managed_disk_id
+  patch_assessment_mode                                  = each.value.patch_assessment_mode
+  patch_mode                                             = each.value.patch_mode
+  platform_fault_domain                                  = each.value.platform_fault_domain
+  priority                                               = each.value.priority
+  provision_vm_agent                                     = each.value.provision_vm_agent
+  proximity_placement_group_id                           = each.value.proximity_placement_group_id
+  reboot_setting                                         = each.value.reboot_setting
+  secure_boot_enabled                                    = each.value.secure_boot_enabled
+  source_image_id                                        = each.value.source_image_id
+  tags                                                   = each.value.tags
+  timezone                                               = each.value.timezone
+  user_data                                              = each.value.user_data
+  virtual_machine_scale_set_id                           = each.value.virtual_machine_scale_set_id
+  vtpm_enabled                                           = each.value.vtpm_enabled
   zone                                                   = each.value.zone
 
   os_disk {

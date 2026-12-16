@@ -112,24 +112,6 @@ EOT
     network_interface_ids                                  = list(string)
     resource_group_name                                    = string
     size                                                   = string
-    os_managed_disk_id                                     = optional(string)
-    patch_assessment_mode                                  = optional(string)
-    patch_mode                                             = optional(string)
-    platform_fault_domain                                  = optional(number)
-    priority                                               = optional(string)
-    provision_vm_agent                                     = optional(bool)
-    proximity_placement_group_id                           = optional(string)
-    secure_boot_enabled                                    = optional(bool)
-    max_bid_price                                          = optional(number)
-    source_image_id                                        = optional(string)
-    tags                                                   = optional(map(string))
-    timezone                                               = optional(string)
-    user_data                                              = optional(string)
-    virtual_machine_scale_set_id                           = optional(string)
-    reboot_setting                                         = optional(string)
-    license_type                                           = optional(string)
-    eviction_policy                                        = optional(string)
-    extensions_time_budget                                 = optional(string)
     admin_password                                         = optional(string)
     admin_password_key_vault_id                            = optional(string)
     admin_password_key_vault_secret_name                   = optional(string)
@@ -148,8 +130,26 @@ EOT
     disk_controller_type                                   = optional(string)
     edge_zone                                              = optional(string)
     encryption_at_host_enabled                             = optional(bool)
-    vtpm_enabled                                           = optional(bool)
+    eviction_policy                                        = optional(string)
+    extensions_time_budget                                 = optional(string)
     hotpatching_enabled                                    = optional(bool)
+    license_type                                           = optional(string)
+    max_bid_price                                          = optional(number)
+    os_managed_disk_id                                     = optional(string)
+    patch_assessment_mode                                  = optional(string)
+    patch_mode                                             = optional(string)
+    platform_fault_domain                                  = optional(number)
+    priority                                               = optional(string)
+    provision_vm_agent                                     = optional(bool)
+    proximity_placement_group_id                           = optional(string)
+    reboot_setting                                         = optional(string)
+    secure_boot_enabled                                    = optional(bool)
+    source_image_id                                        = optional(string)
+    tags                                                   = optional(map(string))
+    timezone                                               = optional(string)
+    user_data                                              = optional(string)
+    virtual_machine_scale_set_id                           = optional(string)
+    vtpm_enabled                                           = optional(bool)
     zone                                                   = optional(string)
     os_disk = object({
       caching = string
@@ -243,6 +243,22 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.windows_virtual_machines : (
+        (v.admin_password_key_vault_id == null) == (v.admin_password_key_vault_secret_name == null)
+      )
+    ])
+    error_message = "must set both admin_password_key_vault_id and admin_password_key_vault_secret_name, or neither"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.windows_virtual_machines : (
+        (v.custom_data_key_vault_id == null) == (v.custom_data_key_vault_secret_name == null)
+      )
+    ])
+    error_message = "must set both custom_data_key_vault_id and custom_data_key_vault_secret_name, or neither"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.windows_virtual_machines : (
         (length(trimspace(v.name)) > 0) && (length(v.name) >= 1 && length(v.name) <= 80) && (can(regex("^[a-zA-Z0-9._-]+$", v.name))) && (can(regex("^[a-zA-Z0-9]", v.name))) && (can(regex("\\w$", v.name))) && (!can(regex("^\\d+$", v.name)))
       )
     ])
@@ -283,6 +299,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.windows_virtual_machines : (
+        length(trimspace(v.location)) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.windows_virtual_machines : (
         v.admin_username == null || ((length(trimspace(v.admin_username)) > 0) && (length(v.admin_username) >= 1 && length(v.admin_username) <= 20) && (!can(regex("\\.$", v.admin_username))))
       )
     ])
@@ -291,10 +315,18 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.windows_virtual_machines : (
+        alltrue([for x in v.network_interface_ids : can(regex("^(/[^/]+/[^/]+)+$", x))])
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.windows_virtual_machines : (
         contains(["None", "ReadOnly", "ReadWrite"], v.os_disk.caching)
       )
     ])
-    error_message = "must be one of: None, ReadOnly, ReadWrite"
+    error_message = "must be one of: \"None\", \"ReadOnly\", \"ReadWrite\""
   }
   validation {
     condition = alltrue([
@@ -302,7 +334,7 @@ EOT
         v.os_disk.storage_account_type == null || (contains(["Premium_LRS", "Standard_LRS", "StandardSSD_LRS", "StandardSSD_ZRS", "Premium_ZRS"], v.os_disk.storage_account_type))
       )
     ])
-    error_message = "must be one of: Premium_LRS, Standard_LRS, StandardSSD_LRS, StandardSSD_ZRS, Premium_ZRS"
+    error_message = "must be one of: \"Premium_LRS\", \"Standard_LRS\", \"StandardSSD_LRS\", \"StandardSSD_ZRS\", \"Premium_ZRS\""
   }
   validation {
     condition = alltrue([
@@ -310,7 +342,7 @@ EOT
         v.os_disk.diff_disk_settings == null || (contains(["Local"], v.os_disk.diff_disk_settings.option))
       )
     ])
-    error_message = "must be one of: Local"
+    error_message = "must be one of: \"Local\""
   }
   validation {
     condition = alltrue([
@@ -318,7 +350,7 @@ EOT
         v.os_disk.diff_disk_settings == null || (v.os_disk.diff_disk_settings.placement == null || (contains(["CacheDisk", "NvmeDisk", "ResourceDisk"], v.os_disk.diff_disk_settings.placement)))
       )
     ])
-    error_message = "must be one of: CacheDisk, NvmeDisk, ResourceDisk"
+    error_message = "must be one of: \"CacheDisk\", \"NvmeDisk\", \"ResourceDisk\""
   }
   validation {
     condition = alltrue([
@@ -334,7 +366,15 @@ EOT
         v.os_disk.security_encryption_type == null || (contains(["VMGuestStateOnly", "DiskWithVMGuestState"], v.os_disk.security_encryption_type))
       )
     ])
-    error_message = "must be one of: VMGuestStateOnly, DiskWithVMGuestState"
+    error_message = "must be one of: \"VMGuestStateOnly\", \"DiskWithVMGuestState\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.windows_virtual_machines : (
+        v.os_managed_disk_id == null || (can(regex("^(/[^/]+/[^/]+)+$", v.os_managed_disk_id)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -350,7 +390,23 @@ EOT
         v.additional_unattend_content == null || alltrue([for item in v.additional_unattend_content : (contains(["AutoLogon", "FirstLogonCommands"], item.setting))])
       )
     ])
-    error_message = "must be one of: AutoLogon, FirstLogonCommands"
+    error_message = "must be one of: \"AutoLogon\", \"FirstLogonCommands\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.windows_virtual_machines : (
+        v.availability_set_id == null || (can(regex("^(/[^/]+/[^/]+)+$", v.availability_set_id)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.windows_virtual_machines : (
+        v.capacity_reservation_group_id == null || (can(regex("^(/[^/]+/[^/]+)+$", v.capacity_reservation_group_id)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -363,10 +419,26 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.windows_virtual_machines : (
+        v.dedicated_host_id == null || (can(regex("^(/[^/]+/[^/]+)+$", v.dedicated_host_id)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.windows_virtual_machines : (
+        v.dedicated_host_group_id == null || (can(regex("^(/[^/]+/[^/]+)+$", v.dedicated_host_group_id)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.windows_virtual_machines : (
         v.disk_controller_type == null || (contains(["NVMe", "SCSI"], v.disk_controller_type))
       )
     ])
-    error_message = "must be one of: NVMe, SCSI"
+    error_message = "must be one of: \"NVMe\", \"SCSI\""
   }
   validation {
     condition = alltrue([
@@ -382,7 +454,15 @@ EOT
         v.eviction_policy == null || (contains(["Deallocate", "Delete"], v.eviction_policy))
       )
     ])
-    error_message = "must be one of: Deallocate, Delete"
+    error_message = "must be one of: \"Deallocate\", \"Delete\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.windows_virtual_machines : (
+        v.gallery_application == null || alltrue([for item in v.gallery_application : (can(regex("^(/[^/]+/[^/]+)+$", item.version_id)))])
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -406,7 +486,15 @@ EOT
         v.identity == null || (contains(["UserAssigned", "SystemAssigned", "SystemAssigned, UserAssigned"], v.identity.type))
       )
     ])
-    error_message = "must be one of: UserAssigned, SystemAssigned, SystemAssigned, UserAssigned"
+    error_message = "must be one of: \"UserAssigned\", \"SystemAssigned\", \"SystemAssigned, UserAssigned\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.windows_virtual_machines : (
+        v.identity == null || (v.identity.identity_ids == null || (alltrue([for x in v.identity.identity_ids : can(regex("^(/[^/]+/[^/]+)+$", x))])))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -414,7 +502,7 @@ EOT
         v.license_type == null || (contains(["None", "Windows_Client", "Windows_Server"], v.license_type))
       )
     ])
-    error_message = "must be one of: None, Windows_Client, Windows_Server"
+    error_message = "must be one of: \"None\", \"Windows_Client\", \"Windows_Server\""
   }
   validation {
     condition = alltrue([
@@ -430,7 +518,7 @@ EOT
         v.patch_mode == null || (contains(["AutomaticByOS", "AutomaticByPlatform", "Manual"], v.patch_mode))
       )
     ])
-    error_message = "must be one of: AutomaticByOS, AutomaticByPlatform, Manual"
+    error_message = "must be one of: \"AutomaticByOS\", \"AutomaticByPlatform\", \"Manual\""
   }
   validation {
     condition = alltrue([
@@ -438,7 +526,7 @@ EOT
         v.patch_assessment_mode == null || (contains(["AutomaticByPlatform", "ImageDefault"], v.patch_assessment_mode))
       )
     ])
-    error_message = "must be one of: AutomaticByPlatform, ImageDefault"
+    error_message = "must be one of: \"AutomaticByPlatform\", \"ImageDefault\""
   }
   validation {
     condition = alltrue([
@@ -446,7 +534,15 @@ EOT
         v.priority == null || (contains(["Regular", "Spot"], v.priority))
       )
     ])
-    error_message = "must be one of: Regular, Spot"
+    error_message = "must be one of: \"Regular\", \"Spot\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.windows_virtual_machines : (
+        v.proximity_placement_group_id == null || (can(regex("^(/[^/]+/[^/]+)+$", v.proximity_placement_group_id)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -454,7 +550,7 @@ EOT
         v.reboot_setting == null || (contains(["Always", "IfRequired", "Never"], v.reboot_setting))
       )
     ])
-    error_message = "must be one of: Always, IfRequired, Never"
+    error_message = "must be one of: \"Always\", \"IfRequired\", \"Never\""
   }
   validation {
     condition = alltrue([
@@ -502,7 +598,15 @@ EOT
         v.os_image_notification == null || (v.os_image_notification.timeout == null || (contains(["PT15M"], v.os_image_notification.timeout)))
       )
     ])
-    error_message = "must be one of: PT15M"
+    error_message = "must be one of: \"PT15M\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.windows_virtual_machines : (
+        v.virtual_machine_scale_set_id == null || (can(regex("^(/[^/]+/[^/]+)+$", v.virtual_machine_scale_set_id)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -526,7 +630,7 @@ EOT
         v.winrm_listener == null || alltrue([for item in v.winrm_listener : (contains(["Http", "Https"], item.protocol))])
       )
     ])
-    error_message = "must be one of: Http, Https"
+    error_message = "must be one of: \"Http\", \"Https\""
   }
   validation {
     condition = alltrue([
@@ -536,6 +640,6 @@ EOT
     ])
     error_message = "must not be empty"
   }
-  # Note: 43 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 22 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
